@@ -13,6 +13,7 @@ namespace FoF\SecureHttps;
 
 use Flarum\Api\Serializer\BasicPostSerializer;
 use Flarum\Extend;
+use Flarum\Settings\Event\Deserializing;
 
 return [
     (new Extend\Frontend('admin'))
@@ -38,4 +39,10 @@ return [
 
     (new Extend\Settings())
         ->default('fof-secure-https.proxy', false),
+
+    (new Extend\ServiceProvider())
+        ->register(ProxyServiceProvider::class),
+
+    (new Extend\Event())
+        ->listen(Deserializing::class, Listeners\HideProxySecret::class),
 ];
