@@ -149,6 +149,7 @@ class ImageFetcherTest extends TestCase
 
     /**
      * @test
+     *
      * @dataProvider refusedRedirects
      */
     public function it_refuses_a_bad_redirect_without_following_it(string $location)
@@ -217,6 +218,7 @@ class ImageFetcherTest extends TestCase
 
     /**
      * @test
+     *
      * @dataProvider refusedResponses
      */
     public function it_refuses_anything_but_a_bounded_raster_image(Response $response)
@@ -229,19 +231,20 @@ class ImageFetcherTest extends TestCase
     public function acceptedFormats(): array
     {
         return [
-            'jpeg' => ['image/jpeg', "\xFF\xD8\xFF\xE0jfif"],
-            'webp' => ['image/webp', 'RIFF1234WEBPVP8 '],
+            'jpeg'            => ['image/jpeg', "\xFF\xD8\xFF\xE0jfif"],
+            'webp'            => ['image/webp', 'RIFF1234WEBPVP8 '],
             'avif'            => ['image/avif', "\x00\x00\x00\x14ftypavif\x00\x00\x00\x00mif1"],
             'avif compatible' => ['image/avif', "\x00\x00\x00\x18ftypmif1\x00\x00\x00\x00mif1avif"],
             'bmp'             => ['image/bmp', 'BM1234'],
             'bmp (nginx)'     => ['image/x-ms-bmp', 'BM1234'],
-            'ico'  => ['image/x-icon', "\x00\x00\x01\x00\x01"],
-            'apng' => ['image/apng', self::PNG],
+            'ico'             => ['image/x-icon', "\x00\x00\x01\x00\x01"],
+            'apng'            => ['image/apng', self::PNG],
         ];
     }
 
     /**
      * @test
+     *
      * @dataProvider acceptedFormats
      */
     public function it_accepts_each_raster_format(string $type, string $bytes)

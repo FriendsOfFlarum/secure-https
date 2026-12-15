@@ -108,6 +108,7 @@ class UrlGuardTest extends TestCase
 
     /**
      * @test
+     *
      * @dataProvider blockedUrls
      */
     public function non_public_or_unsupported_urls_are_refused(string $url)
