@@ -19,7 +19,7 @@ use FoF\SecureHttps\Proxy\UrlSigner;
  */
 class HideProxySecret
 {
-    public function handle(Deserializing $event)
+    public function handle(Deserializing $event): void
     {
         unset($event->settings[UrlSigner::SETTING]);
     }

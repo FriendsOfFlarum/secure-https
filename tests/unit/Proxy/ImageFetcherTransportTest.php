@@ -15,6 +15,7 @@ use Flarum\Testing\unit\TestCase;
 use FoF\SecureHttps\Exceptions\ImageNotFoundException;
 use FoF\SecureHttps\Proxy\ImageFetcher;
 use FoF\SecureHttps\Proxy\UrlGuard;
+use PHPUnit\Framework\Attributes\Test;
 
 /**
  * Runs the real curl handler against a local server. The guard refuses loopback,
@@ -101,9 +102,7 @@ class ImageFetcherTransportTest extends TestCase
         return new ImageFetcher($guard);
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function it_connects_to_the_pinned_address_and_keeps_the_host_name()
     {
         $image = $this->fetcher()->fetch('http://images.invalid/ok.png');
@@ -112,9 +111,7 @@ class ImageFetcherTransportTest extends TestCase
         $this->assertStringEndsWith('host=images.invalid', (string) $image['body']);
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function it_stops_an_endless_download_at_the_size_cap()
     {
         $start = microtime(true);

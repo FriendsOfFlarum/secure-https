@@ -20,41 +20,19 @@ use s9e\TextFormatter\Utils;
 
 class FormatImages
 {
-    /**
-     * @var SettingsRepositoryInterface
-     */
-    protected $settings;
-
-    /**
-     * @var UrlGenerator
-     */
-    protected $url;
-
-    /**
-     * @var UrlSigner
-     */
-    protected $signer;
-
-    public function __construct(SettingsRepositoryInterface $settings, UrlGenerator $url, UrlSigner $signer)
-    {
-        $this->settings = $settings;
-        $this->url = $url;
-        $this->signer = $signer;
+    public function __construct(
+        protected SettingsRepositoryInterface $settings,
+        protected UrlGenerator $url,
+        protected UrlSigner $signer
+    ) {
     }
 
-    /**
-     * @param Renderer $renderer
-     * @param mixed    $context
-     * @param string   $xml
-     *
-     * @return string $xml to be unparsed
-     */
-    public function __invoke(Renderer $renderer, $context, string $xml)
+    public function __invoke(Renderer $renderer, mixed $context, string $xml): string
     {
         if ((bool) $this->settings->get('fof-secure-https.proxy')) {
             $forumHost = UrlGuard::normalizeHost((string) parse_url($this->url->to('forum')->base(), PHP_URL_HOST));
 
-            $xml = Utils::replaceAttributes($xml, 'IMG', function ($attributes) use ($forumHost) {
+            $xml = Utils::replaceAttributes($xml, 'IMG', function (array $attributes) use ($forumHost) {
                 if (!isset($attributes['src']) || stripos($attributes['src'], 'http://') !== 0) {
                     return $attributes;
                 }

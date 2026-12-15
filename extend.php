@@ -11,7 +11,7 @@
 
 namespace FoF\SecureHttps;
 
-use Flarum\Api\Serializer\BasicPostSerializer;
+use Flarum\Api\Resource\PostResource;
 use Flarum\Extend;
 use Flarum\Settings\Event\Deserializing;
 
@@ -34,8 +34,8 @@ return [
     (new Extend\Middleware('forum'))
         ->add(Middlewares\ContentSecurityPolicyMiddleware::class),
 
-    (new Extend\ApiSerializer(BasicPostSerializer::class))
-        ->attributes(ModifyContentHtml::class),
+    (new Extend\ApiResource(PostResource::class))
+        ->field('contentHtml', ModifyContentHtml::class),
 
     (new Extend\Settings())
         ->default('fof-secure-https.proxy', false),

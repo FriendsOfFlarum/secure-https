@@ -24,26 +24,11 @@ use Psr\Http\Server\RequestHandlerInterface;
 
 class GetImageUrlController implements RequestHandlerInterface
 {
-    /**
-     * @var SettingsRepositoryInterface
-     */
-    protected $settings;
-
-    /**
-     * @var UrlSigner
-     */
-    protected $signer;
-
-    /**
-     * @var ImageFetcher
-     */
-    protected $fetcher;
-
-    public function __construct(SettingsRepositoryInterface $settings, UrlSigner $signer, ImageFetcher $fetcher)
-    {
-        $this->settings = $settings;
-        $this->signer = $signer;
-        $this->fetcher = $fetcher;
+    public function __construct(
+        protected SettingsRepositoryInterface $settings,
+        protected UrlSigner $signer,
+        protected ImageFetcher $fetcher
+    ) {
     }
 
     /**

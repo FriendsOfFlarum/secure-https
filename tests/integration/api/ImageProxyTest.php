@@ -20,6 +20,7 @@ use FoF\SecureHttps\Proxy\UrlGuard;
 use FoF\SecureHttps\Proxy\UrlSigner;
 use GuzzleHttp\Promise\Create;
 use GuzzleHttp\Psr7\Response;
+use PHPUnit\Framework\Attributes\Test;
 
 class ImageProxyTest extends TestCase
 {
@@ -53,9 +54,31 @@ class ImageProxyTest extends TestCase
         return $this->send($this->proxyRequest($url, $sig));
     }
 
-    /**
-     * @test
-     */
+    private function renderedPost(string $content): string
+    {
+        $response = $this->send(
+            $this->request('POST', '/api/discussions', [
+                'authenticatedAs' => 1,
+                'json'            => [
+                    'data' => [
+                        'type'       => 'discussions',
+                        'attributes' => ['title' => 'Images', 'content' => $content],
+                    ],
+                ],
+            ])
+        );
+
+        $this->assertEquals(201, $response->getStatusCode());
+
+        $posts = array_filter(
+            json_decode((string) $response->getBody(), true)['included'],
+            fn (array $resource) => $resource['type'] === 'posts'
+        );
+
+        return reset($posts)['attributes']['contentHtml'];
+    }
+
+    #[Test]
     public function proxy_route_is_off_while_the_setting_is_off()
     {
         $this->setting('fof-secure-https.proxy', '0');
@@ -64,9 +87,7 @@ class ImageProxyTest extends TestCase
         $this->assertSame(0, ImageProxyTestProvider::$requests);
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function guest_gets_a_signed_raster_image_with_hardening_headers()
     {
         $this->setting('fof-secure-https.proxy', '1');
@@ -82,9 +103,7 @@ class ImageProxyTest extends TestCase
         $this->assertSame(self::PNG, (string) $response->getBody());
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function unsigned_or_wrongly_signed_urls_are_refused()
     {
         $this->setting('fof-secure-https.proxy', '1');
@@ -97,9 +116,7 @@ class ImageProxyTest extends TestCase
         $this->assertSame(0, ImageProxyTestProvider::$requests);
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function requests_made_by_the_proxy_itself_are_refused()
     {
         $this->setting('fof-secure-https.proxy', '1');
@@ -110,9 +127,7 @@ class ImageProxyTest extends TestCase
         $this->assertSame(0, ImageProxyTestProvider::$requests);
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function svg_is_refused()
     {
         $this->setting('fof-secure-https.proxy', '1');
@@ -120,9 +135,7 @@ class ImageProxyTest extends TestCase
         $this->assertEquals(404, $this->proxy('http://images.example/evil.svg')->getStatusCode());
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function private_and_missing_urls_are_refused()
     {
         $this->setting('fof-secure-https.proxy', '1');
@@ -133,31 +146,12 @@ class ImageProxyTest extends TestCase
         $this->assertSame(0, ImageProxyTestProvider::$requests);
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function only_http_images_in_posts_are_proxied_with_a_signature()
     {
         $this->setting('fof-secure-https.proxy', '1');
 
-        $response = $this->send(
-            $this->request('POST', '/api/discussions', [
-                'authenticatedAs' => 1,
-                'json'            => [
-                    'data' => [
-                        'type'       => 'discussions',
-                        'attributes' => [
-                            'title'   => 'Images',
-                            'content' => "![a](http://images.example/a.png)\n\n![b](https://images.example/b.png)\n\n![c](http://localhost/assets/c.png)",
-                        ],
-                    ],
-                ],
-            ])
-        );
-
-        $this->assertEquals(201, $response->getStatusCode());
-
-        $html = json_decode((string) $response->getBody(), true)['included'][0]['attributes']['contentHtml'];
+        $html = $this->renderedPost("![a](http://images.example/a.png)\n\n![b](https://images.example/b.png)\n\n![c](http://localhost/assets/c.png)");
         $signer = $this->app()->getContainer()->make(UrlSigner::class);
         $expected = '/api/fof/secure-https?'.htmlspecialchars(http_build_query([
             'imgurl' => 'http://images.example/a.png',
@@ -169,9 +163,29 @@ class ImageProxyTest extends TestCase
         $this->assertStringContainsString('src="https://localhost/assets/c.png"', $html);
     }
 
-    /**
-     * @test
-     */
+    #[Test]
+    public function http_images_load_over_https_while_the_proxy_is_off()
+    {
+        $this->setting('fof-secure-https.proxy', '0');
+
+        $html = $this->renderedPost("![a](http://images.example/a.png)\n\n![b](https://images.example/b.png)");
+
+        $this->assertStringContainsString('class="securehttps-replaced" src="https://images.example/a.png"', $html);
+        $this->assertStringContainsString('<img src="https://images.example/b.png"', $html);
+        $this->assertStringNotContainsString('src="http://', $html);
+        $this->assertSame(1, substr_count($html, 'securehttps-replaced'));
+    }
+
+    #[Test]
+    public function forum_pages_only_allow_images_over_https()
+    {
+        $response = $this->send($this->request('GET', '/'));
+
+        $this->assertEquals(200, $response->getStatusCode());
+        $this->assertContains("img-src 'self' https: data: blob:", $response->getHeader('Content-Security-Policy'));
+    }
+
+    #[Test]
     public function signing_key_is_not_sent_to_the_admin_frontend()
     {
         $response = $this->send($this->request('GET', '/admin', ['authenticatedAs' => 1]));
@@ -186,12 +200,9 @@ class ImageProxyTest extends TestCase
 
 class ImageProxyTestProvider extends AbstractServiceProvider
 {
-    /**
-     * @var int
-     */
-    public static $requests = 0;
+    public static int $requests = 0;
 
-    public function register()
+    public function register(): void
     {
         static::$requests = 0;
 
@@ -208,9 +219,7 @@ class ImageProxyTestProvider extends AbstractServiceProvider
                 return Create::promiseFor($response);
             };
 
-            return new ImageFetcher(new UrlGuard([], function (string $host) {
-                return ['images.example' => ['93.184.215.14'], 'localhost' => ['127.0.0.1']][$host] ?? [];
-            }), $handler);
+            return new ImageFetcher(new UrlGuard([], fn (string $host) => ['images.example' => ['93.184.215.14'], 'localhost' => ['127.0.0.1']][$host] ?? []), $handler);
         });
     }
 }

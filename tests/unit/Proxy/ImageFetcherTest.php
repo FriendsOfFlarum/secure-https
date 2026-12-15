@@ -20,6 +20,8 @@ use GuzzleHttp\Handler\MockHandler;
 use GuzzleHttp\Promise\Create;
 use GuzzleHttp\Psr7\Request;
 use GuzzleHttp\Psr7\Response;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Test;
 
 class ImageFetcherTest extends TestCase
 {
@@ -68,9 +70,7 @@ class ImageFetcherTest extends TestCase
         return $fetcher;
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function it_returns_a_raster_image()
     {
         $image = $this->fetcher([new Response(200, ['Content-Type' => 'image/PNG; charset=binary'], self::PNG)])
@@ -86,9 +86,7 @@ class ImageFetcherTest extends TestCase
         $this->assertSame('1', $this->requests[0]['request']->getHeaderLine(ImageFetcher::MARKER_HEADER));
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function it_pins_the_connection_to_the_vetted_address()
     {
         if (!defined('CURLOPT_CONNECT_TO')) {
@@ -100,9 +98,7 @@ class ImageFetcherTest extends TestCase
         $this->assertSame(['::93.184.215.14:443'], $this->requests[0]['options']['curl'][CURLOPT_CONNECT_TO]);
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function it_tries_the_next_vetted_address_when_one_cannot_be_reached()
     {
         if (!defined('CURLOPT_CONNECT_TO')) {
@@ -120,9 +116,7 @@ class ImageFetcherTest extends TestCase
         $this->assertSame(ImageFetcher::MAX_BYTES, $this->requests[1]['options']['curl'][CURLOPT_MAXFILESIZE]);
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function it_follows_redirects_to_public_hosts_and_checks_each_hop()
     {
         $image = $this->fetcher([
@@ -138,7 +132,7 @@ class ImageFetcherTest extends TestCase
         );
     }
 
-    public function refusedRedirects(): array
+    public static function refusedRedirects(): array
     {
         return [
             'private address' => ['http://internal.example/admin'],
@@ -147,11 +141,8 @@ class ImageFetcherTest extends TestCase
         ];
     }
 
-    /**
-     * @test
-     *
-     * @dataProvider refusedRedirects
-     */
+    #[Test]
+    #[DataProvider('refusedRedirects')]
     public function it_refuses_a_bad_redirect_without_following_it(string $location)
     {
         $fetcher = $this->fetcher([
@@ -167,9 +158,7 @@ class ImageFetcherTest extends TestCase
         }
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function it_stops_after_too_many_redirects()
     {
         $responses = array_fill(0, ImageFetcher::MAX_REDIRECTS + 1, new Response(302, ['Location' => 'http://images.example/again']));
@@ -183,9 +172,7 @@ class ImageFetcherTest extends TestCase
         }
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function it_sends_no_request_when_too_little_time_is_left()
     {
         try {
@@ -197,7 +184,7 @@ class ImageFetcherTest extends TestCase
         }
     }
 
-    public function refusedResponses(): array
+    public static function refusedResponses(): array
     {
         return [
             'svg'              => [new Response(200, ['Content-Type' => 'image/svg+xml'], '<svg onload="alert(1)"/>')],
@@ -216,11 +203,8 @@ class ImageFetcherTest extends TestCase
         ];
     }
 
-    /**
-     * @test
-     *
-     * @dataProvider refusedResponses
-     */
+    #[Test]
+    #[DataProvider('refusedResponses')]
     public function it_refuses_anything_but_a_bounded_raster_image(Response $response)
     {
         $this->expectException(ImageNotFoundException::class);
@@ -228,7 +212,7 @@ class ImageFetcherTest extends TestCase
         $this->fetcher([$response])->fetch('http://images.example/a');
     }
 
-    public function acceptedFormats(): array
+    public static function acceptedFormats(): array
     {
         return [
             'jpeg'            => ['image/jpeg', "\xFF\xD8\xFF\xE0jfif"],
@@ -242,11 +226,8 @@ class ImageFetcherTest extends TestCase
         ];
     }
 
-    /**
-     * @test
-     *
-     * @dataProvider acceptedFormats
-     */
+    #[Test]
+    #[DataProvider('acceptedFormats')]
     public function it_accepts_each_raster_format(string $type, string $bytes)
     {
         $image = $this->fetcher([new Response(200, ['Content-Type' => $type], $bytes)])->fetch('http://images.example/a');
@@ -255,9 +236,7 @@ class ImageFetcherTest extends TestCase
         $this->assertSame($bytes, (string) $image['body']);
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function it_refuses_a_private_address_without_sending_a_request()
     {
         try {

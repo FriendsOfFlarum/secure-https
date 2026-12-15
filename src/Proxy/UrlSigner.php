@@ -22,14 +22,8 @@ class UrlSigner
 {
     const SETTING = 'fof-secure-https.secret';
 
-    /**
-     * @var SettingsRepositoryInterface
-     */
-    protected $settings;
-
-    public function __construct(SettingsRepositoryInterface $settings)
+    public function __construct(protected SettingsRepositoryInterface $settings)
     {
-        $this->settings = $settings;
     }
 
     public function sign(string $url): string
@@ -37,10 +31,7 @@ class UrlSigner
         return hash_hmac('sha256', $url, $this->secret());
     }
 
-    /**
-     * @param mixed $signature
-     */
-    public function verify(string $url, $signature): bool
+    public function verify(string $url, mixed $signature): bool
     {
         return is_string($signature) && hash_equals($this->sign($url), $signature);
     }

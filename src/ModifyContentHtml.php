@@ -11,32 +11,27 @@
 
 namespace FoF\SecureHttps;
 
-use Flarum\Api\Serializer\BasicPostSerializer;
-use Flarum\Post\Post;
+use Flarum\Api\Schema\Str;
 use Flarum\Settings\SettingsRepositoryInterface;
 
 class ModifyContentHtml
 {
-    /**
-     * @var SettingsRepositoryInterface
-     */
-    protected $settings;
+    protected string $regex = '/<img src="http:\/\/([^"]+?)" (?:title="([^"]*?)" )?alt="([^"]*?)">/i';
 
-    protected $regex = '/<img src="http:\/\/([^"]+?)" (?:title="([^"]*?)" )?alt="([^"]*?)">/i';
+    protected string $subst = '<img onerror="$(this).next().empty().append(\'<blockquote style=&#92;&#39;background-color: #c0392b; color: white;&#92;&#39; class=&#92;&#39;uncited&#92;&#39;><div><p>\'+app.translator.trans(\'fof-secure-https.forum.removed\')+\' | <a href=&#92;&#39;http://$1&#92;&#39; style=&#92;&#39;color:white;&#92;&#39;target=&#92;&#39;_blank&#92;&#39;>\'+app.translator.trans(\'fof-secure-https.forum.show\')+\'</a></p></div></blockquote>\');$(this).hide();" onload="$(this).next().empty();" class="securehttps-replaced" src="https://$1" title="$2" alt="$3"><span><i class="icon fa fa-spinner fa-spin"></i> &nbsp;Loading Image</span>';
 
-    protected $subst = '<img onerror="$(this).next().empty().append(\'<blockquote style=&#92;&#39;background-color: #c0392b; color: white;&#92;&#39; class=&#92;&#39;uncited&#92;&#39;><div><p>\'+app.translator.trans(\'fof-secure-https.forum.removed\')+\' | <a href=&#92;&#39;http://$1&#92;&#39; style=&#92;&#39;color:white;&#92;&#39;target=&#92;&#39;_blank&#92;&#39;>\'+app.translator.trans(\'fof-secure-https.forum.show\')+\'</a></p></div></blockquote>\');$(this).hide();" onload="$(this).next().empty();" class="securehttps-replaced" src="https://$1" title="$2" alt="$3"><span><i class="icon fa fa-spinner fa-spin"></i> &nbsp;Loading Image</span>';
-
-    public function __construct(SettingsRepositoryInterface $settings)
+    public function __construct(protected SettingsRepositoryInterface $settings)
     {
-        $this->settings = $settings;
     }
 
-    public function __invoke(BasicPostSerializer $serializer, Post $post, array $attributes): array
+    public function __invoke(Str $field): Str
     {
-        if (!(bool) $this->settings->get('fof-secure-https.proxy') && isset($attributes['contentHtml'])) {
-            $attributes['contentHtml'] = preg_replace($this->regex, $this->subst, $attributes['contentHtml']);
-        }
+        return $field->serialize(function (?string $html): ?string {
+            if ($html === null || (bool) $this->settings->get('fof-secure-https.proxy')) {
+                return $html;
+            }
 
-        return $attributes;
+            return preg_replace($this->regex, $this->subst, $html);
+        });
     }
 }
