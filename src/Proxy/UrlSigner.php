@@ -22,14 +22,8 @@ class UrlSigner
 {
     const SETTING = 'fof-secure-https.secret';
 
-    /**
-     * @var SettingsRepositoryInterface
-     */
-    protected $settings;
-
-    public function __construct(SettingsRepositoryInterface $settings)
+    public function __construct(protected SettingsRepositoryInterface $settings)
     {
-        $this->settings = $settings;
     }
 
     public function sign(string $url): string

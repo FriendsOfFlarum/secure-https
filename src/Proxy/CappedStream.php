@@ -23,24 +23,12 @@ class CappedStream implements StreamInterface
     use StreamDecoratorTrait;
 
     /**
-     * @var StreamInterface
-     */
-    private $stream;
-
-    /**
-     * @var int
-     */
-    private $limit;
-
-    /**
      * @var int
      */
     private $written = 0;
 
-    public function __construct(StreamInterface $stream, int $limit)
+    public function __construct(private StreamInterface $stream, private int $limit)
     {
-        $this->stream = $stream;
-        $this->limit = $limit;
     }
 
     public function write($string): int

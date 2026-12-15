@@ -20,26 +20,8 @@ use s9e\TextFormatter\Utils;
 
 class FormatImages
 {
-    /**
-     * @var SettingsRepositoryInterface
-     */
-    protected $settings;
-
-    /**
-     * @var UrlGenerator
-     */
-    protected $url;
-
-    /**
-     * @var UrlSigner
-     */
-    protected $signer;
-
-    public function __construct(SettingsRepositoryInterface $settings, UrlGenerator $url, UrlSigner $signer)
+    public function __construct(protected SettingsRepositoryInterface $settings, protected UrlGenerator $url, protected UrlSigner $signer)
     {
-        $this->settings = $settings;
-        $this->url = $url;
-        $this->signer = $signer;
     }
 
     /**

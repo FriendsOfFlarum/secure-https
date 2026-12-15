@@ -63,24 +63,12 @@ class ImageFetcher
     ];
 
     /**
-     * @var UrlGuard
-     */
-    protected $guard;
-
-    /**
-     * @var callable|null
-     */
-    protected $handler;
-
-    /**
      * @var float
      */
     protected $timeout = self::TIMEOUT;
 
-    public function __construct(UrlGuard $guard, ?callable $handler = null)
+    public function __construct(protected UrlGuard $guard, protected ?callable $handler = null)
     {
-        $this->guard = $guard;
-        $this->handler = $handler;
     }
 
     /**
