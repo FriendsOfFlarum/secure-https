@@ -59,22 +59,22 @@ class UrlGuard
     ];
 
     /**
-     * @var callable(string): string[]
+     * @var \Closure(string): string[]
      */
-    protected $resolver;
+    protected \Closure $resolver;
 
     /**
      * @var string[]
      */
-    protected $ownHosts;
+    protected array $ownHosts;
 
     /**
      * @param string[] $ownHosts host names the forum itself answers on
      */
     public function __construct(array $ownHosts = [], ?callable $resolver = null)
     {
-        $this->ownHosts = array_map([static::class, 'normalizeHost'], $ownHosts);
-        $this->resolver = $resolver ?: [static::class, 'resolve'];
+        $this->ownHosts = array_map(static::normalizeHost(...), $ownHosts);
+        $this->resolver = $resolver === null ? static::resolve(...) : $resolver(...);
     }
 
     /**
@@ -108,7 +108,7 @@ class UrlGuard
             throw new ImageNotFoundException();
         }
 
-        $ips = filter_var($host, FILTER_VALIDATE_IP) ? [$host] : array_values(array_unique(call_user_func($this->resolver, $host)));
+        $ips = filter_var($host, FILTER_VALIDATE_IP) ? [$host] : array_values(array_unique(($this->resolver)($host)));
 
         if (empty($ips)) {
             throw new ImageNotFoundException();
@@ -142,7 +142,7 @@ class UrlGuard
 
     protected static function inRange(string $packed, string $range): bool
     {
-        list($subnet, $bits) = explode('/', $range);
+        [$subnet, $bits] = explode('/', $range);
         $subnet = inet_pton($subnet);
 
         if (strlen($subnet) !== strlen($packed)) {

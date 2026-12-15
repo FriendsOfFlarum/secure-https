@@ -62,13 +62,13 @@ class ImageFetcher
         'image/x-icon'             => ["\x00\x00\x01\x00"],
     ];
 
-    /**
-     * @var float
-     */
-    protected $timeout = self::TIMEOUT;
+    protected float $timeout = self::TIMEOUT;
 
-    public function __construct(protected UrlGuard $guard, protected ?callable $handler = null)
+    protected ?\Closure $handler;
+
+    public function __construct(protected UrlGuard $guard, ?callable $handler = null)
     {
+        $this->handler = $handler === null ? null : $handler(...);
     }
 
     /**
@@ -93,7 +93,7 @@ class ImageFetcher
 
             $target = $this->guard->check($url);
 
-            list($response, $body) = $this->request($client, $url, $target, $deadline);
+            [$response, $body] = $this->request($client, $url, $target, $deadline);
             $status = $response->getStatusCode();
 
             if ($status >= 300 && $status < 400 && $response->hasHeader('Location')) {
@@ -192,7 +192,7 @@ class ImageFetcher
         ];
 
         if (defined('CURLOPT_CONNECT_TO')) {
-            $host = strpos($ip, ':') !== false ? '['.$ip.']' : $ip;
+            $host = str_contains($ip, ':') ? '['.$ip.']' : $ip;
 
             $options['curl'] = [
                 // An empty source host and port match whatever curl reads from the URL.
@@ -217,10 +217,10 @@ class ImageFetcher
         $v4 = $v6 = null;
 
         foreach ($ips as $ip) {
-            if (strpos($ip, ':') === false) {
-                $v4 = $v4 ?? $ip;
+            if (!str_contains($ip, ':')) {
+                $v4 ??= $ip;
             } else {
-                $v6 = $v6 ?? $ip;
+                $v6 ??= $ip;
             }
         }
 
@@ -250,7 +250,7 @@ class ImageFetcher
         }
 
         foreach (self::SIGNATURES[$type] as $signature) {
-            if (strncmp($head, $signature, strlen($signature)) === 0) {
+            if (str_starts_with($head, $signature)) {
                 return true;
             }
         }

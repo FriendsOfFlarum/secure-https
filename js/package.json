@@ -2,7 +2,6 @@
   "name": "@fof/secure-https",
   "version": "0.0.0",
   "prettier": "@flarum/prettier-config",
-  "dependencies": {},
   "devDependencies": {
     "@flarum/prettier-config": "^1.0.0",
     "flarum-tsconfig": "^2.0.0",
