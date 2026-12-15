@@ -34,6 +34,7 @@ return [
     (new Extend\Middleware('forum'))
         ->add(Middlewares\ContentSecurityPolicyMiddleware::class),
 
+    // @TODO: Replace with the new implementation https://docs.flarum.org/2.x/extend/api#extending-api-resources
     (new Extend\ApiSerializer(BasicPostSerializer::class))
         ->attributes(ModifyContentHtml::class),
 
