@@ -12,12 +12,12 @@
 namespace FoF\SecureHttps\Api\Controllers;
 
 use Flarum\Http\RequestUtil;
+use Flarum\Settings\SettingsRepositoryInterface;
 use FoF\SecureHttps\Exceptions\ImageNotFoundException;
-use GuzzleHttp\Client;
-use GuzzleHttp\Exception\GuzzleException;
+use FoF\SecureHttps\Proxy\ImageFetcher;
+use FoF\SecureHttps\Proxy\UrlSigner;
 use GuzzleHttp\Psr7\Response;
 use Illuminate\Support\Arr;
-use Illuminate\Support\Str;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\RequestHandlerInterface;
@@ -25,65 +25,59 @@ use Psr\Http\Server\RequestHandlerInterface;
 class GetImageUrlController implements RequestHandlerInterface
 {
     /**
-     * Handle the request and return a response.
-     *
-     * @param ServerRequestInterface $request
-     *
+     * @var SettingsRepositoryInterface
+     */
+    protected $settings;
+
+    /**
+     * @var UrlSigner
+     */
+    protected $signer;
+
+    /**
+     * @var ImageFetcher
+     */
+    protected $fetcher;
+
+    public function __construct(SettingsRepositoryInterface $settings, UrlSigner $signer, ImageFetcher $fetcher)
+    {
+        $this->settings = $settings;
+        $this->signer = $signer;
+        $this->fetcher = $fetcher;
+    }
+
+    /**
      * @throws \Flarum\User\Exception\PermissionDeniedException
-     *
-     * @return ResponseInterface
+     * @throws ImageNotFoundException
      */
     public function handle(ServerRequestInterface $request): ResponseInterface
     {
-        $actor = RequestUtil::getActor($request);
-
-        $actor->assertCan('viewForum');
-
-        $imgurl = urldecode(Arr::get($request->getQueryParams(), 'imgurl'));
-        $host = parse_url($imgurl, PHP_URL_HOST);
-        $isIP = filter_var(
-            $host,
-            FILTER_VALIDATE_IP
-        );
-        $isPublicIP = filter_var(
-            $host,
-            FILTER_VALIDATE_IP,
-            FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE
-        );
-
-        if (!preg_match('/^https?:\/\//', $imgurl) || ($isIP && !$isPublicIP)) {
+        if ($request->hasHeader(ImageFetcher::MARKER_HEADER)) {
             throw new ImageNotFoundException();
         }
 
-        $client = new Client();
+        RequestUtil::getActor($request)->assertCan('viewForum');
 
-        try {
-            $res = $client->request('GET', $imgurl, [
-                'headers' => [
-                    'Accept' => 'image/*',
-                ],
-            ]);
-        } catch (GuzzleException $e) {
-            if ($e->getCode() > 0 && $e->getCode() < 500) {
-                throw new ImageNotFoundException();
-            }
-
-            throw $e;
-        }
-
-        $type = $res->getHeaderLine('Content-Type');
-        $contents = $res->getBody();
-
-        if (!Str::startsWith($type, 'image/') || !$contents->getSize()) {
+        if (!(bool) $this->settings->get('fof-secure-https.proxy')) {
             throw new ImageNotFoundException();
         }
 
-        return new Response(
-            $res->getStatusCode(),
-            [
-                'Content-Type' => $res->getHeaderLine('Content-Type'),
-            ],
-            $contents
-        );
+        $query = $request->getQueryParams();
+        $url = Arr::get($query, 'imgurl');
+
+        if (!is_string($url) || $url === '' || !$this->signer->verify($url, Arr::get($query, 'sig'))) {
+            throw new ImageNotFoundException();
+        }
+
+        $image = $this->fetcher->fetch($url);
+
+        return new Response(200, [
+            'Content-Type'            => $image['type'],
+            'Content-Length'          => (string) $image['body']->getSize(),
+            // Private: the API stack adds the viewer's session cookie to this response.
+            'Cache-Control'           => 'private, max-age=86400',
+            'X-Content-Type-Options'  => 'nosniff',
+            'Content-Security-Policy' => "default-src 'none'; sandbox",
+        ], $image['body']);
     }
 }

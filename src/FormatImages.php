@@ -13,6 +13,8 @@ namespace FoF\SecureHttps;
 
 use Flarum\Http\UrlGenerator;
 use Flarum\Settings\SettingsRepositoryInterface;
+use FoF\SecureHttps\Proxy\UrlGuard;
+use FoF\SecureHttps\Proxy\UrlSigner;
 use s9e\TextFormatter\Renderer;
 use s9e\TextFormatter\Utils;
 
@@ -28,10 +30,16 @@ class FormatImages
      */
     protected $url;
 
-    public function __construct(SettingsRepositoryInterface $settings, UrlGenerator $url)
+    /**
+     * @var UrlSigner
+     */
+    protected $signer;
+
+    public function __construct(SettingsRepositoryInterface $settings, UrlGenerator $url, UrlSigner $signer)
     {
         $this->settings = $settings;
         $this->url = $url;
+        $this->signer = $signer;
     }
 
     /**
@@ -44,8 +52,24 @@ class FormatImages
     public function __invoke(Renderer $renderer, $context, string $xml)
     {
         if ((bool) $this->settings->get('fof-secure-https.proxy')) {
-            $xml = Utils::replaceAttributes($xml, 'IMG', function ($attributes) {
-                $attributes['src'] = $this->url->to('api')->route('fof.secure-https.imgurl').'?imgurl='.urlencode($attributes['src']);
+            $forumHost = UrlGuard::normalizeHost((string) parse_url($this->url->to('forum')->base(), PHP_URL_HOST));
+
+            $xml = Utils::replaceAttributes($xml, 'IMG', function ($attributes) use ($forumHost) {
+                if (!isset($attributes['src']) || stripos($attributes['src'], 'http://') !== 0) {
+                    return $attributes;
+                }
+
+                // The proxy refuses the forum's own host, and the forum is served over https anyway.
+                if (UrlGuard::normalizeHost((string) parse_url($attributes['src'], PHP_URL_HOST)) === $forumHost) {
+                    $attributes['src'] = 'https://'.substr($attributes['src'], 7);
+
+                    return $attributes;
+                }
+
+                $attributes['src'] = $this->url->to('api')->route('fof.secure-https.imgurl').'?'.http_build_query([
+                    'imgurl' => $attributes['src'],
+                    'sig'    => $this->signer->sign($attributes['src']),
+                ], '', '&');
 
                 return $attributes;
             });
