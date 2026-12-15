@@ -14,6 +14,8 @@ namespace FoF\SecureHttps\Tests\unit\Proxy;
 use Flarum\Testing\unit\TestCase;
 use FoF\SecureHttps\Exceptions\ImageNotFoundException;
 use FoF\SecureHttps\Proxy\UrlGuard;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Test;
 
 class UrlGuardTest extends TestCase
 {
@@ -34,9 +36,7 @@ class UrlGuardTest extends TestCase
         });
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function public_host_is_allowed_with_its_vetted_addresses()
     {
         $this->assertSame(
@@ -46,18 +46,14 @@ class UrlGuardTest extends TestCase
         $this->assertSame(self::DNS['dual.example'], $this->guard()->check('https://dual.example/a.png')['ips']);
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function https_and_public_ip_literals_are_allowed()
     {
         $this->assertSame(443, $this->guard()->check('https://93.184.215.14/a.png')['port']);
         $this->assertSame(['2606:2800:21f:cb07:6820:80da:af6b:8b2c'], $this->guard()->check('http://[2606:2800:21f:cb07:6820:80da:af6b:8b2c]/a.png')['ips']);
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function forum_ip_literal_is_refused_however_it_is_written()
     {
         $guard = new UrlGuard(['[2606:2800:21f:cb07::1]'], function () {
@@ -69,7 +65,7 @@ class UrlGuardTest extends TestCase
         $guard->check('http://[2606:2800:21F:CB07:0:0:0:1]/a.png');
     }
 
-    public function blockedUrls(): array
+    public static function blockedUrls(): array
     {
         return [
             'forum itself'          => ['http://forum.example/api/fof/secure-https?imgurl=x'],
@@ -106,11 +102,8 @@ class UrlGuardTest extends TestCase
         ];
     }
 
-    /**
-     * @test
-     *
-     * @dataProvider blockedUrls
-     */
+    #[Test]
+    #[DataProvider('blockedUrls')]
     public function non_public_or_unsupported_urls_are_refused(string $url)
     {
         $this->expectException(ImageNotFoundException::class);

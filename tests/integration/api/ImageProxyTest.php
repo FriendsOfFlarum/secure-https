@@ -20,6 +20,7 @@ use FoF\SecureHttps\Proxy\UrlGuard;
 use FoF\SecureHttps\Proxy\UrlSigner;
 use GuzzleHttp\Promise\Create;
 use GuzzleHttp\Psr7\Response;
+use PHPUnit\Framework\Attributes\Test;
 
 class ImageProxyTest extends TestCase
 {
@@ -53,9 +54,7 @@ class ImageProxyTest extends TestCase
         return $this->send($this->proxyRequest($url, $sig));
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function proxy_route_is_off_while_the_setting_is_off()
     {
         $this->setting('fof-secure-https.proxy', '0');
@@ -64,9 +63,7 @@ class ImageProxyTest extends TestCase
         $this->assertSame(0, ImageProxyTestProvider::$requests);
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function guest_gets_a_signed_raster_image_with_hardening_headers()
     {
         $this->setting('fof-secure-https.proxy', '1');
@@ -82,9 +79,7 @@ class ImageProxyTest extends TestCase
         $this->assertSame(self::PNG, (string) $response->getBody());
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function unsigned_or_wrongly_signed_urls_are_refused()
     {
         $this->setting('fof-secure-https.proxy', '1');
@@ -97,9 +92,7 @@ class ImageProxyTest extends TestCase
         $this->assertSame(0, ImageProxyTestProvider::$requests);
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function requests_made_by_the_proxy_itself_are_refused()
     {
         $this->setting('fof-secure-https.proxy', '1');
@@ -110,9 +103,7 @@ class ImageProxyTest extends TestCase
         $this->assertSame(0, ImageProxyTestProvider::$requests);
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function svg_is_refused()
     {
         $this->setting('fof-secure-https.proxy', '1');
@@ -120,9 +111,7 @@ class ImageProxyTest extends TestCase
         $this->assertEquals(404, $this->proxy('http://images.example/evil.svg')->getStatusCode());
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function private_and_missing_urls_are_refused()
     {
         $this->setting('fof-secure-https.proxy', '1');
@@ -133,9 +122,7 @@ class ImageProxyTest extends TestCase
         $this->assertSame(0, ImageProxyTestProvider::$requests);
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function only_http_images_in_posts_are_proxied_with_a_signature()
     {
         $this->setting('fof-secure-https.proxy', '1');
@@ -169,9 +156,7 @@ class ImageProxyTest extends TestCase
         $this->assertStringContainsString('src="https://localhost/assets/c.png"', $html);
     }
 
-    /**
-     * @test
-     */
+    #[Test]
     public function signing_key_is_not_sent_to_the_admin_frontend()
     {
         $response = $this->send($this->request('GET', '/admin', ['authenticatedAs' => 1]));

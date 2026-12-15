@@ -14,12 +14,11 @@ namespace FoF\SecureHttps\Tests\unit\Proxy;
 use Flarum\Testing\unit\TestCase;
 use FoF\SecureHttps\Proxy\CappedStream;
 use GuzzleHttp\Psr7\Stream;
+use PHPUnit\Framework\Attributes\Test;
 
 class CappedStreamTest extends TestCase
 {
-    /**
-     * @test
-     */
+    #[Test]
     public function it_refuses_writes_past_the_limit()
     {
         $inner = new Stream(fopen('php://temp', 'w+'));
